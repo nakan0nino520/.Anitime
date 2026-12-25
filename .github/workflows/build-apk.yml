@@ -1,0 +1,32 @@
+name: Build APK
+on: [push, workflow_dispatch]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Giải nén dự án
+        run: |
+          if [ -f debug-and-build-apk.zip ]; then unzip -o debug-and-build-apk.zip; fi
+          if [ -f anitime.keystore ]; then cp anitime.keystore android/; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"'
+      - run: npm ci
+      - run: bash android/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AniTime-apk
+          path: public/AniTime.apk
+      # Khoá ký: chỉ dùng với repo Private
+      - uses: actions/upload-artifact@v4
+        if: github.event.repository.private
+        with:
+          name: keystore-giu-kin
+          path: android/anitime.keystore
